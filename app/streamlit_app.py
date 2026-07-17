@@ -25,7 +25,7 @@ conn = get_connection()
 client = get_gemini_client()
 
 # ============================================
-# SCHEMA - Database ka structure
+# SCHEMA
 # ============================================
 
 schema_description = """
@@ -113,7 +113,6 @@ def ask_commerceiq(user_question):
     sql = generate_sql(user_question)
     result = pd.read_sql(sql, conn)
 
-    # Percentage columns ko nicely format karo
     for col in result.columns:
         if 'percentage' in col.lower() or 'percent' in col.lower():
             result[col] = result[col].apply(lambda x: f"{x}%" if pd.notnull(x) else x)
@@ -208,11 +207,18 @@ st.set_page_config(page_title="CommerceIQ", page_icon="🛍️", layout="wide")
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
 :root {
     --bg-main: #0B0F19;
     --bg-card: #151B2C;
     --accent: #818CF8;
     --accent-green: #34D399;
+    --accent-amber: #FBBF24;
     --text-main: #E2E8F0;
     --text-muted: #64748B;
 }
@@ -224,6 +230,7 @@ st.markdown("""
 .block-container {
     padding-left: 3rem;
     padding-right: 3rem;
+    padding-top: 4rem;
     max-width: 1400px;
 }
 
@@ -231,7 +238,7 @@ st.markdown("""
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 4px;
+    margin-bottom: 12px;
 }
 
 .pulse-dot {
@@ -249,31 +256,45 @@ st.markdown("""
     100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-out;
+}
+
 .live-badge {
     color: var(--accent-green);
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.5px;
+    font-family: 'Inter', sans-serif;
 }
 
 .main-title {
-    font-size: 40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 44px;
     font-weight: 800;
     color: white;
-    margin: 0;
+    margin: 8px 0 0 0;
     padding: 0;
+    letter-spacing: -1px;
+    line-height: 1.2;
 }
 
 .sub-title {
     color: var(--text-muted);
     font-size: 15px;
     margin-top: 4px;
-    margin-bottom: 28px;
+    margin-bottom: 10px;
 }
 
 .metric-card {
     background-color: var(--bg-card);
     border: 1px solid #232B42;
+    border-left: 3px solid var(--accent);
     border-radius: 12px;
     padding: 18px 20px;
     transition: all 0.25s ease;
@@ -281,6 +302,12 @@ st.markdown("""
 .metric-card:hover {
     border-color: var(--accent);
     transform: translateY(-2px);
+}
+.metric-card.warning {
+    border-left: 3px solid var(--accent-amber);
+}
+.metric-card.good {
+    border-left: 3px solid var(--accent-green);
 }
 .metric-label {
     color: var(--text-muted);
@@ -290,6 +317,7 @@ st.markdown("""
     letter-spacing: 0.5px;
 }
 .metric-value {
+    font-family: 'Space Grotesk', sans-serif;
     color: white;
     font-size: 28px;
     font-weight: 700;
@@ -297,8 +325,9 @@ st.markdown("""
 }
 
 .section-title {
+    font-family: 'Space Grotesk', sans-serif;
     color: white;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     margin-top: 8px;
     margin-bottom: 4px;
@@ -335,6 +364,20 @@ div.stButton > button:hover {
     border-color: var(--accent);
     background: var(--bg-card);
 }
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+}
+.stTabs [data-baseweb="tab"] {
+    background-color: var(--bg-card);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-weight: 600;
+}
+.stTabs [aria-selected="true"] {
+    background-color: var(--accent) !important;
+    color: white !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -351,111 +394,140 @@ st.markdown("""
 <p class="sub-title">AI-Powered E-commerce Analytics — Ask questions about your data in plain English</p>
 """, unsafe_allow_html=True)
 
-# ============================================
-# METRIC CARDS
-# ============================================
-
-col1, col2, col3, col4 = st.columns(4)
-metric_data = [
-    ("Total Orders", "98,666"),
-    ("Total Revenue", "R$ 13.6M"),
-    ("Avg Review Score", "4.09 / 5"),
-    ("On-Time Delivery", "93.2%"),
-]
-for col, (label, value) in zip([col1, col2, col3, col4], metric_data):
-    with col:
-        st.markdown(f"""
-        <div class="metric-card">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-        </div>
-        """, unsafe_allow_html=True)
-
 st.write("")
-st.divider()
 
 # ============================================
-# AI BUSINESS BRIEFING
+# TABS
 # ============================================
 
-st.markdown('<p class="section-title">📋 AI Business Briefing</p>', unsafe_allow_html=True)
-st.markdown('<p class="section-subtitle">Get an automatically generated summary of key business trends</p>', unsafe_allow_html=True)
+tab1, tab2, tab3 = st.tabs(["📊 Overview", "📋 AI Briefing", "💬 Ask a Question"])
 
-if st.button("Generate Business Briefing"):
-    with st.spinner("Analyzing data and generating insights..."):
-        try:
-            metrics = calculate_metrics()
-            summary = generate_insight_summary(metrics)
-            st.info(summary)
-        except Exception as e:
-            st.error(f"Something went wrong: {e}")
+# ---------- TAB 1: OVERVIEW ----------
+with tab1:
+    st.write("")
+    col1, col2, col3, col4 = st.columns(4)
+    metric_data = [
+        ("Total Orders", "98,666", "neutral"),
+        ("Total Revenue", "R$ 13.6M", "good"),
+        ("Avg Review Score", "4.09 / 5", "good"),
+        ("On-Time Delivery", "93.2%", "warning"),
+    ]
+    for col, (label, value, status) in zip([col1, col2, col3, col4], metric_data):
+        with col:
+            css_class = f"metric-card {status}" if status != "neutral" else "metric-card"
+            st.markdown(f"""
+            <div class="{css_class} fade-in">
+                <div class="metric-label">{label}</div>
+                <div class="metric-value">{value}</div>
+            </div>
+            """, unsafe_allow_html=True)
 
-st.write("")
-st.divider()
-
-# ============================================
-# CHAT SECTION - with history
-# ============================================
-
-st.markdown('<p class="section-title">💬 Ask CommerceIQ</p>', unsafe_allow_html=True)
-st.markdown('<p class="section-subtitle">Type any question about orders, sales, delivery, or customers</p>', unsafe_allow_html=True)
-
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
-if "pending_question" not in st.session_state:
-    st.session_state.pending_question = ""
-
-sample_questions = [
-    "Which state has the most orders?",
-    "Top 5 categories by revenue",
-    "What % of orders are delivered late?",
-]
-
-chip_cols = st.columns(len(sample_questions))
-for i, q in enumerate(sample_questions):
-    with chip_cols[i]:
-        st.markdown('<div class="chip-button">', unsafe_allow_html=True)
-        if st.button(q, key=f"chip_{i}"):
-            st.session_state.pending_question = q
-        st.markdown('</div>', unsafe_allow_html=True)
-
-user_question = st.text_input(
-    "",
-    value=st.session_state.pending_question,
-    placeholder="e.g. Which state has the most orders?",
-    label_visibility="collapsed"
-)
-
-if st.button("Ask CommerceIQ"):
-    if user_question:
-        with st.spinner("Thinking..."):
-            try:
-                sql, result = ask_commerceiq(user_question)
-                st.session_state.chat_history.insert(0, {
-                    "question": user_question,
-                    "sql": sql,
-                    "result": result
-                })
-                st.session_state.pending_question = ""
-            except Exception as e:
-                st.error(f"Something went wrong: {e}")
-    else:
-        st.warning("Please enter a question.")
-
-if len(st.session_state.chat_history) == 0:
+    st.write("")
     st.markdown("""
-    <div style="text-align: center; padding: 40px 20px; color: #64748B;">
-        <p style="font-size: 15px;">👆 Ask your first question above, or try one of the sample questions</p>
+    <div style="background-color: #151B2C; border: 1px solid #232B42; border-radius: 12px; padding: 20px; margin-top: 10px;">
+        <p style="color: #94A3B8; font-size: 14px; line-height: 1.6; margin: 0;">
+        Green markers indicate strong performance. Amber markers highlight areas that 
+        may need attention — like our delivery timing, which has room to improve.
+        </p>
     </div>
     """, unsafe_allow_html=True)
 
-for entry in st.session_state.chat_history:
-    with st.chat_message("user", avatar="🧑‍💼"):
-        st.write(entry["question"])
-    with st.chat_message("assistant", avatar="🤖"):
-        st.dataframe(entry["result"], use_container_width=True)
-        with st.expander("View generated SQL"):
-            st.code(entry["sql"], language="sql")
+# ---------- TAB 2: AI BRIEFING ----------
+with tab2:
+    st.write("")
+    st.markdown('<p class="section-title">AI Business Briefing</p>', unsafe_allow_html=True)
+    st.markdown('<p class="section-subtitle">Get an automatically generated summary of key business trends</p>', unsafe_allow_html=True)
+
+    if st.button("Generate Business Briefing"):
+        with st.spinner("Analyzing data and generating insights..."):
+            try:
+                metrics = calculate_metrics()
+                summary = generate_insight_summary(metrics)
+                st.markdown(f'<div class="fade-in">', unsafe_allow_html=True)
+                st.info(summary)
+                st.markdown('</div>', unsafe_allow_html=True)
+            except Exception as e:
+                st.error(f"Something went wrong: {e}")
+
+# ---------- TAB 3: ASK A QUESTION ----------
+with tab3:
+    st.write("")
+    st.markdown('<p class="section-title">Ask CommerceIQ</p>', unsafe_allow_html=True)
+    st.markdown('<p class="section-subtitle">Type any question about orders, sales, delivery, or customers</p>', unsafe_allow_html=True)
+
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+    if "pending_question" not in st.session_state:
+        st.session_state.pending_question = ""
+
+    sample_questions = [
+        "Which state has the most orders?",
+        "Top 5 categories by revenue",
+        "What % of orders are delivered late?",
+    ]
+
+    chip_cols = st.columns(len(sample_questions))
+    for i, q in enumerate(sample_questions):
+        with chip_cols[i]:
+            st.markdown('<div class="chip-button">', unsafe_allow_html=True)
+            if st.button(q, key=f"chip_{i}"):
+                st.session_state.pending_question = q
+            st.markdown('</div>', unsafe_allow_html=True)
+
+    user_question = st.text_input(
+        "",
+        value=st.session_state.pending_question,
+        placeholder="e.g. Which state has the most orders?",
+        label_visibility="collapsed"
+    )
+
+    if st.button("Ask CommerceIQ"):
+        if user_question:
+            with st.spinner("Thinking..."):
+                try:
+                    sql, result = ask_commerceiq(user_question)
+                    st.session_state.chat_history.insert(0, {
+                        "question": user_question,
+                        "sql": sql,
+                        "result": result
+                    })
+                    st.session_state.pending_question = ""
+                except Exception as e:
+                    st.error(f"Something went wrong: {e}")
+        else:
+            st.warning("Please enter a question.")
+
+    if len(st.session_state.chat_history) == 0:
+        st.markdown("""
+        <div style="text-align: center; padding: 40px 20px; color: #64748B;">
+            <p style="font-size: 15px;">👆 Ask your first question above, or try one of the sample questions</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    for entry in st.session_state.chat_history:
+        with st.chat_message("user", avatar="🧑‍💼"):
+            st.write(entry["question"])
+        with st.chat_message("assistant", avatar="🤖"):
+            st.markdown('<div class="fade-in">', unsafe_allow_html=True)
+            st.dataframe(entry["result"], use_container_width=True)
+
+            # Chart dikhao agar result chart-worthy hai (2 columns, ek numeric)
+            df = entry["result"]
+            if len(df.columns) == 2:
+                numeric_col = None
+                label_col = None
+                for c in df.columns:
+                    if pd.api.types.is_numeric_dtype(df[c]):
+                        numeric_col = c
+                    else:
+                        label_col = c
+                if numeric_col and label_col and len(df) > 1:
+                    chart_df = df.set_index(label_col)[[numeric_col]]
+                    st.bar_chart(chart_df, color="#818CF8")
+
+            st.markdown('</div>', unsafe_allow_html=True)
+            with st.expander("View generated SQL"):
+                st.code(entry["sql"], language="sql")
 
 # ============================================
 # FOOTER
