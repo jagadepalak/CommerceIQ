@@ -12,13 +12,16 @@ import time
 
 @st.cache_resource
 def get_connection():
-    conn = sqlite3.connect(r'D:\CommerceIQ\database\commerceiq.db', check_same_thread=False)
+    conn = sqlite3.connect('database/commerceiq.db', check_same_thread=False)
     return conn
 
 @st.cache_resource
 def get_gemini_client():
-    load_dotenv(r'D:\CommerceIQ\.env')
-    api_key = os.getenv('GOOGLE_API_KEY')
+    try:
+        api_key = st.secrets["GOOGLE_API_KEY"]
+    except:
+        load_dotenv(r'D:\CommerceIQ\.env')
+        api_key = os.getenv('GOOGLE_API_KEY')
     return genai.Client(api_key=api_key)
 
 conn = get_connection()
