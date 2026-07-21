@@ -1,5 +1,7 @@
 # CommerceIQ — AI-Powered E-commerce Analytics Assistant
 
+🔗 **[Live Demo](https://commerceiq-m9muue8azzac8v89nvunqy.streamlit.app)**
+
 An AI-powered analytics tool that lets anyone ask business questions in plain English and get instant, data-backed answers — no SQL knowledge required.
 
 ## What It Does
